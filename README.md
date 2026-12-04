@@ -124,6 +124,37 @@ pushing (the hero QR encodes the message-page URL).
   the hero QR. The generated banner file was deleted; Stephen's original
   artwork stays in local `assets/redacted.png`.
 
+## v4 (Dec 4, 2026) — native representative lookup, emulating 5calls.org
+
+- Step 2 is no longer a set of links to other sites. After location is
+  found (or a ZIP is typed), the page calls the 5 Calls API
+  (`api.5calls.org/v1/reps`, CORS-enabled, no key) and renders the
+  citizen's representatives natively: House member with district,
+  both senators, governor, attorney general, secretary of state, and
+  both state legislators — each with photo, party, DC phone (tap to
+  call), local field-office phone, a Call button, a Copy button that
+  copies the message addressed to them by name, and a "Mark contacted"
+  toggle saved on the device (with an "n of 8 contacted" count). The
+  AG card explains why it matters: Act II lets state attorneys general
+  sue the DOJ over withheld files. The call script names the House
+  member once known. The API's own notice (new members Jan 2027) and
+  its low-accuracy / split-ZIP warnings are shown honestly.
+- Data-source choice, checked first: the U.S. Census Geocoder was
+  tested and REJECTED — it does not support CORS (its own docs say to
+  use JSONP) and it was already removed from the ICE site once for that
+  reason. The 5 Calls API returns state, district, and all reps in one
+  call, and lat/lng lookup is exact where a ZIP can span districts
+  (10001 → district 12 by ZIP; the same coordinates → district 10).
+  The congress-legislators dataset was not needed: its raw file 404s
+  from this VM, and a static copy would go stale while the API stays
+  current. If the API is down, the page says so and shows the official
+  links plus a retry button. Coordinates are now disclosed as going to
+  Nominatim and the 5 Calls API for lookups (Step 1 + honesty box).
+- Proven by a mocked test (`/tmp/test-reps-v4.js`): 35/35 pass —
+  full rep render, per-rep addressed copy, contacted toggle +
+  persistence, ZIP path, API-failure fallback + retry, and the v3
+  permission/display-name regressions.
+
 ## Status
 
 - v1 built Dec 4, 2026, verified locally (HTML parses clean, JS passes
@@ -137,5 +168,8 @@ pushing (the hero QR encodes the message-page URL).
 - v3 (location permission flow + auto-locate QR + banner removed) built and
   pushed the same day; Pages live verified (both pages HTTP 200, build v3
   stamp, byte-identical).
+- v4 (native representative lookup via 5 Calls API) built and pushed the
+  same day; Pages live verified (both pages HTTP 200, build v4 stamp,
+  byte-identical).
 - Print pack (poster + handout with the hero QR) is the natural next step
   now that the URL is final.

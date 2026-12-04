@@ -59,6 +59,21 @@ input[type=text]:focus,textarea:focus{outline:3px solid var(--ink);outline-offse
 #locDeniedHelp p{margin:6px 0 0}
 .honest ul{margin:6px 0 0;padding-left:20px}
 .honest li{margin-bottom:5px}
+.reps{display:grid;gap:12px;margin-top:12px}
+.rep{display:flex;gap:14px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.rep img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--ink2)}
+.rep .who{flex:1;min-width:0}
+.rep h3{margin:0 0 2px;font-size:1.05rem}
+.rep .role{font-size:.9rem;color:var(--muted)}
+.rep .phone{font-size:1.2rem;font-weight:800;margin:8px 0 2px}
+.rep .phone a{color:var(--ink);text-decoration:none}
+.rep .office{font-size:.92rem;color:var(--muted)}
+.rep .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rep .actions .btn{padding:9px 16px;font-size:.95rem}
+.rep .done-on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rep-note{font-size:.92rem;color:var(--muted);margin:8px 0 0}
+.reps-group{margin-top:16px}
+.reps-group>h3{font-size:1.05rem;margin:0 0 4px}
 details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;margin-top:10px}
 summary{font-weight:800;cursor:pointer}
 details p{margin:10px 0 0}
@@ -89,7 +104,7 @@ footer{margin-top:28px}
 <section class="card" aria-labelledby="s1">
   <h2 id="s1"><span class="stepnum" aria-hidden="true">1</span>Where are you?</h2>
   <div id="locCard" class="loccard">
-    <p><strong>To find your representatives and fill in your message, this page needs your location — once.</strong> Your phone will ask you to allow it. Your location is used only in this browser to fill in your city, state, and ZIP and to open the right House finder link. Nothing you type is saved or sent anywhere by this page.</p>
+    <p><strong>To find your representatives and fill in your message, this page needs your location — once.</strong> Your phone will ask you to allow it. Your location is used to fill in your city, state, and ZIP and to look up your representatives, right here on this page. Your coordinates go to OpenStreetMap&rsquo;s Nominatim and the 5 Calls API only for those lookups; nothing is saved, and nothing you type is sent anywhere.</p>
     <button class="btn btn-dark" id="btnLoc" type="button">Allow location — find my representatives</button>
     <button class="btn btn-light" id="btnLocRetry" type="button" hidden>Try location again</button>
     <span class="small" id="locStatus" role="status"></span>
@@ -110,8 +125,12 @@ footer{margin-top:28px}
 <!-- STEP 2 -->
 <section class="card" aria-labelledby="s2">
   <h2 id="s2"><span class="stepnum" aria-hidden="true">2</span>Find your representatives</h2>
-  <p>Three offices, three minutes. Your House member and your two senators vote on the federal release. Your state legislators can push your state attorney general to act — the new law gives state prosecutors the right to demand the files and sue the Justice Department.</p>
-  <div class="finder">
+  <p>Your representatives appear here — names, numbers, and a message addressed to each one. No external sites, no accounts. Allow location in Step 1, or type your ZIP.</p>
+  <p class="small" id="repsStatus" role="status">Allow location, or enter your ZIP above, to see your representatives.</p>
+  <p class="small" id="repsCount" hidden></p>
+  <div id="repsBox"></div>
+  <p><button class="btn btn-light" id="repsRetry" type="button" hidden>Try the lookup again</button></p>
+  <div class="finder" id="repsFallback" hidden>
     <div class="fcard">
       <b>U.S. House — your representative</b>
       <p>The House passed the Transparency Act II 419&ndash;4. Your representative is on the record.</p>
@@ -135,12 +154,14 @@ footer{margin-top:28px}
       <a href="tel:+12022243121">(202) 224-3121 &mdash; Capitol Switchboard</a>
     </div>
   </div>
+  <p class="small" style="margin-top:14px">Representative data: <a href="https://api.5calls.org/" target="_blank" rel="noopener">5 Calls API</a> — the same directory 5calls.org uses. Photos: 5 Calls. If the lookup is unavailable, the official links above still work.</p>
 </section>
 
 <!-- STEP 3 -->
 <section class="card" aria-labelledby="s3">
   <h2 id="s3"><span class="stepnum" aria-hidden="true">3</span>Send the message</h2>
   <p>Two versions: the federal one for Congress, the state one for your legislature. Edit either — they are templates, not scripts you must read word for word. <span class="pill">TAP COPY, THEN PASTE</span></p>
+  <p class="small">Tip: each representative&rsquo;s card in Step 2 has its own Copy button — it copies the message addressed to them by name.</p>
 
   <label for="msgFed">Federal — to your representative and senators</label>
   <textarea id="msgFed" spellcheck="true"></textarea>
@@ -152,7 +173,7 @@ footer{margin-top:28px}
 
   <div class="chan">
     <a href="sms:50409?body=RESIST"><b>Text it — Resistbot</b><span>Text RESIST to 50409. Resistbot asks for your address, then delivers your message to your officials. Paste the copied message when it asks what to say.</span></a>
-    <a href="https://5calls.org/issue/release-epstein-files/" target="_blank" rel="noopener"><b>Call it — 5Calls</b><span>5Calls routes you by ZIP and gives you a call script for the Epstein files. Free, no account.</span></a>
+    <a href="https://5calls.org/issue/release-epstein-files/" target="_blank" rel="noopener"><b>Call it — 5Calls</b><span>Prefer the 5Calls app? It routes you by ZIP and gives you a call script for the Epstein files. Free, no account.</span></a>
   </div>
 
   <details>
@@ -165,7 +186,7 @@ footer{margin-top:28px}
   <strong>What this page does — and does not do</strong>
   <ul>
     <li>It writes the message for you. It does <strong>not</strong> send it — a web page cannot text, email, or call on its own. You always press Send or dial yourself.</li>
-    <li>It saves nothing. No accounts, no cookies, no analytics. Your name and address never leave your phone except when you send the message yourself.</li>
+    <li>It saves nothing. No accounts, no cookies, no analytics. Your name and address never leave your phone except when you send the message yourself. Your coordinates go to OpenStreetMap&rsquo;s Nominatim and the 5 Calls API only to look up your address and representatives — nothing is saved.</li>
     <li>The demand is for the files to be released <strong>unredacted except for victims&rsquo; names and identifying information</strong>. Victims&rsquo; privacy is not negotiable — the redactions being challenged are the ones that shield the powerful.</li>
     <li>This is an independent citizen page. It is not affiliated with Congress, the Justice Department, 5Calls, Resistbot, or any campaign or organization.</li>
   </ul>
@@ -173,7 +194,7 @@ footer{margin-top:28px}
 
 <footer>
   <div class="bars thin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v3 &middot; Dec 4, 2026</p>
+  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v4 &middot; Dec 4, 2026</p>
   <p style="text-align:center;font-size:12px;color:#5c564c;margin:0"><a href="index.html">Redacted home</a> &middot; Facts checked Dec 4, 2026 — see Sources on the home page.</p>
 </footer>
 </div>
@@ -191,7 +212,9 @@ function stateTemplate(){
   return "Dear [State Representative/Senator Name],\n\nI am your constituent from " + CITY_PH + " " + ZIP_PH + ". I am asking you to urge our state attorney general to use the new authority in the Epstein Files Transparency Act II to demand the full, unredacted Epstein files from the Justice Department — and to pursue state prosecutions where the files show crimes committed in our state.\n\nThe federal release is incomplete: roughly half the files are still withheld a year after Congress ordered their release. Our state should not wait on Washington to get the truth, or to hold offenders accountable.\n\nThank you,\n" + NAME_PH + "\n" + CITY_PH + " " + ZIP_PH;
 }
 function callScript(){
-  return "Hi, my name is " + NAME_PH + ", and I'm a constituent from " + CITY_PH + " " + ZIP_PH + ". I'm calling to demand the full, unredacted release of the Epstein files. Congress ordered the Justice Department to release them in 2025, and more than a year later about half are still withheld. This week Congress passed the Epstein Files Transparency Act II — 419 to 4 in the House, unanimous in the Senate — to force the release. I'm asking " + REP_PH + " to demand the Department release every remaining file, unredacted except for victims' names; to press the President to sign the bill; and to hold public hearings on the release. Thank you.";
+  const house = repsData ? (repsData.reps || []).find(r => r.area === "US House") : null;
+  const ask = house ? "Representative " + (house.lastName || house.name.split(/\s+/).pop()) : REP_PH;
+  return "Hi, my name is " + NAME_PH + ", and I'm a constituent from " + CITY_PH + " " + ZIP_PH + ". I'm calling to demand the full, unredacted release of the Epstein files. Congress ordered the Justice Department to release them in 2025, and more than a year later about half are still withheld. This week Congress passed the Epstein Files Transparency Act II — 419 to 4 in the House, unanimous in the Senate — to force the release. I'm asking " + ask + " to demand the Department release every remaining file, unredacted except for victims' names; to press the President to sign the bill; and to hold public hearings on the release. Thank you.";
 }
 function fillSlots(text){
   const name = $("inName").value.trim() || NAME_PH;
@@ -300,7 +323,10 @@ function requestLocation(fromAuto){
   setLocUI("locating", "Finding your location…");
   navigator.geolocation.getCurrentPosition(async pos=>{
     const ok = await locateAndFill(pos);
-    if (ok && fromAuto && $("s2").scrollIntoView) $("s2").scrollIntoView({behavior:"smooth", block:"start"});
+    if (ok){
+      loadRepsByCoords(pos.coords.latitude, pos.coords.longitude);
+      if (fromAuto && $("s2").scrollIntoView) $("s2").scrollIntoView({behavior:"smooth", block:"start"});
+    }
   }, (err)=>{
     setLocUI(err && err.code === 1 ? "denied" : "error",
       err && err.code === 1 ? "Location was not allowed." : "Could not get your location — check your connection and try again, or enter your ZIP manually.");
@@ -319,8 +345,163 @@ async function initLocation(){
   if (auto){ requestLocation(true); }
   else { setLocUI("prompt", ""); }
 }
+/* ---- Representatives: native lookup via the 5 Calls API ----
+   5calls.org's flow is "enter ZIP -> see your reps with a call script".
+   This page improves on it: location is automatic, the message is
+   pre-written and addressed to each rep by name, and the state attorney
+   general — who can sue the DOJ under Act II — is a first-class card.
+   One call returns federal + state + governor + AG. CORS-enabled, no key.
+   If it fails, the official links in #repsFallback are shown instead. */
+const FIVECALLS = "https://api.5calls.org/v1/reps?location=";
+let repsData = null;      // {state, district, location, lowAccuracy, isSplit, notice, reps:[...]}
+let repsLoading = null;   // in-flight location string, to avoid double loads
+let lastRepLocation = "";
+function contactedIds(){
+  try{ return JSON.parse(localStorage.getItem("redacted-contacted-v1") || "[]"); }catch(e){ return []; }
+}
+function setContacted(id, on){
+  let ids = contactedIds();
+  ids = on ? Array.from(new Set(ids.concat([id]))) : ids.filter(x => x !== id);
+  try{ localStorage.setItem("redacted-contacted-v1", JSON.stringify(ids)); }catch(e){}
+  return ids;
+}
+function repLast(rep){ return rep.lastName || (rep.name || "").trim().split(/\s+/).pop() || ""; }
+function repTitle(rep){
+  switch(rep.area){
+    case "US House": return "Representative " + repLast(rep);
+    case "US Senate": return "Senator " + repLast(rep);
+    case "Governor": return "Governor " + repLast(rep);
+    case "AttorneysGeneral": return "Attorney General " + repLast(rep);
+    case "SecState": return "Secretary " + repLast(rep);
+    case "StateLower": return "Representative " + repLast(rep);
+    case "StateUpper": return "Senator " + repLast(rep);
+    default: return rep.name;
+  }
+}
+function repRole(rep){
+  const st = repsData ? repsData.state : "";
+  switch(rep.area){
+    case "US House": return "Your Representative · " + st + "-" + (repsData ? repsData.district : "");
+    case "US Senate": return "Your Senator · " + st;
+    case "Governor": return "Governor of " + st;
+    case "AttorneysGeneral": return "Attorney General of " + st;
+    case "SecState": return "Secretary of State · " + st;
+    case "StateLower": return "Your State Representative · " + st;
+    case "StateUpper": return "Your State Senator · " + st;
+    default: return rep.area;
+  }
+}
+function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function localOffice(rep){
+  const offices = rep.field_offices || [];
+  if (!offices.length) return null;
+  const city = ($("inCity").value || (repsData && repsData.location) || "").trim().toLowerCase();
+  return offices.find(o => (o.city || "").toLowerCase() === city) || offices[0];
+}
+function repCard(rep){
+  const done = contactedIds().indexOf(rep.id) !== -1;
+  const photo = rep.photoURL ? '<img src="' + esc(rep.photoURL) + '" alt="" loading="lazy" onerror="this.remove()">' : "";
+  const off = localOffice(rep);
+  const office = off ? '<p class="office">' + esc(off.city) + ' office: <a href="tel:+1' + esc(String(off.phone).replace(/\D/g,"")) + '">' + esc(off.phone) + '</a></p>' : "";
+  const agNote = rep.area === "AttorneysGeneral"
+    ? '<p class="rep-note">Act II lets state attorneys general sue the Justice Department over withheld files and receive unredacted records for state prosecutions — your AG can demand the files directly.</p>' : "";
+  const tel = "tel:+1" + esc(String(rep.phone).replace(/\D/g,""));
+  return '<article class="rep" data-rep="' + esc(rep.id) + '">' + photo +
+    '<div class="who"><h3>' + esc(rep.name) + '</h3>' +
+    '<p class="role">' + esc(repRole(rep)) + (rep.party ? ' · ' + esc(rep.party) : '') + '</p>' +
+    '<p class="phone"><a href="' + tel + '">' + esc(rep.phone) + '</a></p>' +
+    office + agNote +
+    '<div class="actions">' +
+    '<a class="btn btn-dark" href="' + tel + '">Call</a>' +
+    '<button class="btn btn-light" type="button" data-copy="' + esc(rep.id) + '">Copy message to ' + esc(repLast(rep)) + '</button>' +
+    '<button class="btn btn-light' + (done ? ' done-on' : '') + '" type="button" data-done="' + esc(rep.id) + '">' + (done ? 'Contacted ✓' : 'Mark contacted') + '</button>' +
+    '</div></div></article>';
+}
+function renderReps(){
+  if (!repsData || !repsData.reps.length){ return; }
+  const fed = repsData.reps.filter(r => r.area === "US House" || r.area === "US Senate");
+  const state = repsData.reps.filter(r => r.area !== "US House" && r.area !== "US Senate");
+  let h = "";
+  if (repsData.notice){ h += '<p class="rep-note"><strong>Note:</strong> ' + esc(repsData.notice) + '</p>'; }
+  if (repsData.lowAccuracy){ h += '<p class="rep-note">ZIP lookup can be approximate — allow location for your exact district.</p>'; }
+  if (repsData.isSplit){ h += '<p class="rep-note">Your ZIP spans more than one House district — allow location for your exact representative.</p>'; }
+  h += '<div class="reps-group"><h3>Federal — Congress</h3><div class="reps">' + fed.map(repCard).join("") + '</div></div>';
+  h += '<div class="reps-group"><h3>State — ' + esc(repsData.state) + '</h3><div class="reps">' + state.map(repCard).join("") + '</div></div>';
+  $("repsBox").innerHTML = h;
+  $("repsFallback").hidden = true;
+  $("repsRetry").hidden = true;
+  updateRepsCount();
+  $("repsStatus").textContent = "Your representatives for " + (repsData.location || "") + (repsData.district ? " (House district " + repsData.state + "-" + repsData.district + ")" : "") + ".";
+  refresh(); // the call script can now name your House member
+}
+function updateRepsCount(){
+  const c = $("repsCount");
+  if (!repsData){ c.hidden = true; return; }
+  const ids = contactedIds();
+  const n = repsData.reps.filter(r => ids.indexOf(r.id) !== -1).length;
+  c.hidden = false;
+  c.textContent = n + " of " + repsData.reps.length + " contacted.";
+}
+async function loadReps(location){
+  if (!location || repsLoading === location) return;
+  repsLoading = location;
+  lastRepLocation = location;
+  $("repsStatus").textContent = "Finding your representatives…";
+  try{
+    const j = await (await fetch(FIVECALLS + encodeURIComponent(location))).json();
+    if (!j || !j.representatives || !j.representatives.length) throw new Error("no reps");
+    repsData = { state: j.state, district: j.district, location: j.location,
+                 lowAccuracy: !!j.lowAccuracy, isSplit: !!j.isSplit,
+                 notice: j.notice ? j.notice.text : "", reps: j.representatives };
+    renderReps();
+  }catch(e){
+    repsData = null;
+    $("repsStatus").textContent = "Representative lookup is unavailable right now — the official links below still work.";
+    $("repsFallback").hidden = false;
+    $("repsRetry").hidden = false;
+  }finally{
+    repsLoading = null;
+  }
+}
+function loadRepsByCoords(lat, lon){ loadReps(lat + "," + lon); }
+function loadRepsByZip(zip){ if (/^\d{5}$/.test(zip)) loadReps(zip); }
+function fallbackCopy(text, done){
+  const ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta); done();
+}
+function copyRepMessage(rep, btn){
+  const label = btn.textContent;
+  const done = ()=>{ btn.textContent = "Copied ✓"; setTimeout(()=>{ btn.textContent = label; }, 2000); };
+  const text = fillSlots("Dear " + repTitle(rep) + ",\n\n" + ((rep.area === "US House" || rep.area === "US Senate") ? fedTemplate() : stateTemplate()).replace(/^Dear [^\n]*,\n\n/, ""));
+  if (navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, ()=>{ fallbackCopy(text, done); }); }
+  else fallbackCopy(text, done);
+}
+$("repsBox").addEventListener("click", (e)=>{
+  const t = e.target;
+  const copyBtn = t.closest ? t.closest("[data-copy]") : null;
+  const doneBtn = t.closest ? t.closest("[data-done]") : null;
+  if (copyBtn){
+    const rep = (repsData.reps || []).find(r => r.id === copyBtn.getAttribute("data-copy"));
+    if (rep) copyRepMessage(rep, copyBtn);
+    return;
+  }
+  if (doneBtn){
+    const id = doneBtn.getAttribute("data-done");
+    const on = contactedIds().indexOf(id) === -1;
+    setContacted(id, on);
+    doneBtn.textContent = on ? "Contacted ✓" : "Mark contacted";
+    doneBtn.classList.toggle("done-on", on);
+    updateRepsCount();
+  }
+});
+$("repsRetry").addEventListener("click", ()=>{ if (lastRepLocation) loadReps(lastRepLocation); });
 /* Normalize a typed state (full name or abbreviation) on change. */
 $("inState").addEventListener("change", ()=>{ const v = abbrState($("inState").value); if (v) $("inState").value = v; refresh(); });
+/* A typed ZIP also loads your representatives — no location needed. */
+$("inZip").addEventListener("change", ()=>{ const zip = $("inZip").value.replace(/\D/g,"").slice(0,5); if (zip.length === 5) loadRepsByZip(zip); });
 refresh();
 initLocation();
 </script>
