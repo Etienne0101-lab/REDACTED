@@ -155,6 +155,20 @@ pushing (the hero QR encodes the message-page URL).
   persistence, ZIP path, API-failure fallback + retry, and the v3
   permission/display-name regressions.
 
+## v5 (Dec 4, 2026) — ZIP lookup now fills city and state
+
+- The live browser check of v4 caught a real gap: on the ZIP-only
+  path, the lookup returned the city and state but the page never
+  wrote them into the fields, so the message still read "[City, State]
+  10001". Fixed: the lookup now fills city and state when blank (and
+  never overwrites what the user typed). Also normalized the party
+  label — 5 Calls spells it "Democratic" for some state legislators
+  and "Democrat" for the rest; the page now shows one word. Step 2's
+  intro was softened from "No external sites" to "no leaving the page
+  to find them" — the official links are still there as fallback.
+  Mocked tests now 40/40; live browser re-check confirms the ZIP path
+  fills city, state, and message.
+
 ## Status
 
 - v1 built Dec 4, 2026, verified locally (HTML parses clean, JS passes
@@ -171,5 +185,9 @@ pushing (the hero QR encodes the message-page URL).
 - v4 (native representative lookup via 5 Calls API) built and pushed the
   same day; Pages live verified (both pages HTTP 200, build v4 stamp,
   byte-identical).
+- v5 (ZIP lookup fills city/state; party label normalized) built and
+  pushed the same day; message page live verified (HTTP 200, build v5
+  stamp, byte-identical) + live browser re-check: ZIP 10001 fills city,
+  state, and message.
 - Print pack (poster + handout with the hero QR) is the natural next step
   now that the URL is final.

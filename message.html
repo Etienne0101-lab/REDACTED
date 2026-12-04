@@ -125,7 +125,7 @@ footer{margin-top:28px}
 <!-- STEP 2 -->
 <section class="card" aria-labelledby="s2">
   <h2 id="s2"><span class="stepnum" aria-hidden="true">2</span>Find your representatives</h2>
-  <p>Your representatives appear here — names, numbers, and a message addressed to each one. No external sites, no accounts. Allow location in Step 1, or type your ZIP.</p>
+  <p>Your representatives appear here — names, numbers, and a message addressed to each one. No accounts, and no leaving the page to find them. Allow location in Step 1, or type your ZIP.</p>
   <p class="small" id="repsStatus" role="status">Allow location, or enter your ZIP above, to see your representatives.</p>
   <p class="small" id="repsCount" hidden></p>
   <div id="repsBox"></div>
@@ -194,7 +194,7 @@ footer{margin-top:28px}
 
 <footer>
   <div class="bars thin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v4 &middot; Dec 4, 2026</p>
+  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v5 &middot; Dec 4, 2026</p>
   <p style="text-align:center;font-size:12px;color:#5c564c;margin:0"><a href="index.html">Redacted home</a> &middot; Facts checked Dec 4, 2026 — see Sources on the home page.</p>
 </footer>
 </div>
@@ -400,6 +400,7 @@ function localOffice(rep){
 }
 function repCard(rep){
   const done = contactedIds().indexOf(rep.id) !== -1;
+  const party = rep.party === "Democratic" ? "Democrat" : rep.party; // 5 Calls spells it both ways; show one word
   const photo = rep.photoURL ? '<img src="' + esc(rep.photoURL) + '" alt="" loading="lazy" onerror="this.remove()">' : "";
   const off = localOffice(rep);
   const office = off ? '<p class="office">' + esc(off.city) + ' office: <a href="tel:+1' + esc(String(off.phone).replace(/\D/g,"")) + '">' + esc(off.phone) + '</a></p>' : "";
@@ -408,7 +409,7 @@ function repCard(rep){
   const tel = "tel:+1" + esc(String(rep.phone).replace(/\D/g,""));
   return '<article class="rep" data-rep="' + esc(rep.id) + '">' + photo +
     '<div class="who"><h3>' + esc(rep.name) + '</h3>' +
-    '<p class="role">' + esc(repRole(rep)) + (rep.party ? ' · ' + esc(rep.party) : '') + '</p>' +
+    '<p class="role">' + esc(repRole(rep)) + (party ? ' · ' + esc(party) : '') + '</p>' +
     '<p class="phone"><a href="' + tel + '">' + esc(rep.phone) + '</a></p>' +
     office + agNote +
     '<div class="actions">' +
@@ -453,6 +454,11 @@ async function loadReps(location){
     repsData = { state: j.state, district: j.district, location: j.location,
                  lowAccuracy: !!j.lowAccuracy, isSplit: !!j.isSplit,
                  notice: j.notice ? j.notice.text : "", reps: j.representatives };
+    // The lookup knows the city and state too — fill them when blank, so
+    // the message is complete even on the ZIP-only path (v4 shipped with
+    // city/state empty on that path, caught by the live browser check).
+    if (j.location && !$("inCity").value.trim()) $("inCity").value = j.location;
+    if (j.state && !$("inState").value.trim()) $("inState").value = j.state;
     renderReps();
   }catch(e){
     repsData = null;
