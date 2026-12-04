@@ -54,6 +54,9 @@ input[type=text]:focus,textarea:focus{outline:3px solid var(--ink);outline-offse
 .fcard a{font-weight:700}
 .pill{display:inline-block;background:var(--ink);color:var(--paper);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:800;letter-spacing:.04em}
 .honest{background:var(--surface2);border:1px dashed var(--muted);border-radius:12px;padding:14px 16px;font-size:.95rem}
+.loccard .btn{margin:6px 8px 6px 0}
+#locDeniedHelp{margin-top:12px}
+#locDeniedHelp p{margin:6px 0 0}
 .honest ul{margin:6px 0 0;padding-left:20px}
 .honest li{margin-bottom:5px}
 details{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;margin-top:10px}
@@ -85,9 +88,17 @@ footer{margin-top:28px}
 <!-- STEP 1 -->
 <section class="card" aria-labelledby="s1">
   <h2 id="s1"><span class="stepnum" aria-hidden="true">1</span>Where are you?</h2>
-  <p>Your location is used only in this browser to fill in your city, state, and ZIP — and to open the right House finder link. Nothing you type is saved or sent anywhere by this page.</p>
-  <button class="btn btn-dark" id="btnLoc" type="button">Use my location</button>
-  <span class="small" id="locStatus" role="status"></span>
+  <div id="locCard" class="loccard">
+    <p><strong>To find your representatives and fill in your message, this page needs your location — once.</strong> Your phone will ask you to allow it. Your location is used only in this browser to fill in your city, state, and ZIP and to open the right House finder link. Nothing you type is saved or sent anywhere by this page.</p>
+    <button class="btn btn-dark" id="btnLoc" type="button">Allow location — find my representatives</button>
+    <button class="btn btn-light" id="btnLocRetry" type="button" hidden>Try location again</button>
+    <span class="small" id="locStatus" role="status"></span>
+    <p class="small"><a href="#" id="locManual">No thanks — I&rsquo;ll enter my ZIP myself</a></p>
+    <div id="locDeniedHelp" class="honest" hidden>
+      <strong>Location is blocked for this site.</strong>
+      <p>In Chrome, tap the tune icon (or lock) in the address bar &rarr; Site settings &rarr; Location &rarr; Allow — then tap &ldquo;Try location again&rdquo;. Or just type your ZIP below; everything else still works.</p>
+    </div>
+  </div>
   <div class="row three">
     <div><label for="inCity">City</label><input type="text" id="inCity" placeholder="City" autocomplete="address-level2"></div>
     <div><label for="inState">State</label><input type="text" id="inState" placeholder="ST" autocomplete="address-level1"></div>
@@ -162,7 +173,7 @@ footer{margin-top:28px}
 
 <footer>
   <div class="bars thin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v2 &middot; Dec 4, 2026</p>
+  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v3 &middot; Dec 4, 2026</p>
   <p style="text-align:center;font-size:12px;color:#5c564c;margin:0"><a href="index.html">Redacted home</a> &middot; Facts checked Dec 4, 2026 — see Sources on the home page.</p>
 </footer>
 </div>
@@ -235,32 +246,83 @@ function stateAbbr(a){
   return abbrState(a.state || "");
 }
 
-$("btnLoc").addEventListener("click", ()=>{
+/* ---- Location: explicit permission flow ----
+   The page must know where you are to find YOUR representatives, so it
+   asks for location up front and says plainly what happens in each case.
+   A QR can open this page with ?autolocate=1, which starts the flow on
+   load instead of waiting for a tap. */
+function setLocUI(state, msg){
   const st = $("locStatus");
-  if (!navigator.geolocation){ st.textContent = "This browser does not share location — enter your ZIP manually."; return; }
-  st.textContent = "Locating…";
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    try{
-      const url = z => "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + pos.coords.latitude + "&lon=" + pos.coords.longitude + "&zoom=" + z;
-      let j = await (await fetch(url(18), {headers:{"Accept":"application/json"}})).json();
-      let a = j.address || {};
-      if (!a.postcode){ // building-level replies sometimes omit the postcode; retry wider and merge
-        try{ const j2 = await (await fetch(url(14), {headers:{"Accept":"application/json"}})).json(); a = Object.assign({}, j2.address || {}, a); }catch(e){}
-      }
-      $("inCity").value = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || "";
-      $("inState").value = stateAbbr(a);
-      $("inZip").value = a.postcode ? String(a.postcode).replace(/\D/g,"").slice(0,5) : "";
-      const found = [ $("inCity").value, $("inState").value, $("inZip").value ].filter(Boolean).join(" ");
-      st.textContent = found
-        ? "Found: " + found + " — check it, then send." + ($("inZip").value ? "" : " Add your ZIP below — the House finder needs it.")
-        : "Location found, but no address came back — enter your ZIP manually.";
-    }catch(e){ st.textContent = "Location found, but the address lookup failed — enter your ZIP manually."; }
+  if (msg !== undefined) st.textContent = msg;
+  $("btnLocRetry").hidden = (state !== "denied" && state !== "error" && state !== "found");
+  $("locDeniedHelp").hidden = (state !== "denied");
+  $("btnLoc").hidden = (state === "found" || state === "manual");
+}
+async function permissionState(){
+  try{
+    if (navigator.permissions && navigator.permissions.query){
+      const r = await navigator.permissions.query({name:"geolocation"});
+      return r.state; // "granted" | "prompt" | "denied"
+    }
+  }catch(e){}
+  return "unknown";
+}
+async function locateAndFill(pos){
+  try{
+    const url = z => "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + pos.coords.latitude + "&lon=" + pos.coords.longitude + "&zoom=" + z;
+    let j = await (await fetch(url(18), {headers:{"Accept":"application/json"}})).json();
+    let a = j.address || {};
+    if (!a.postcode){
+      try{ const j2 = await (await fetch(url(14), {headers:{"Accept":"application/json"}})).json(); a = Object.assign({}, j2.address || {}, a); }catch(e){}
+    }
+    if (!a.postcode && j.display_name){
+      const m = j.display_name.match(/\b\d{5}(?:-\d{4})?\b/);
+      if (m) a.postcode = m[0];
+    }
+    $("inCity").value = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || "";
+    $("inState").value = stateAbbr(a);
+    $("inZip").value = a.postcode ? String(a.postcode).replace(/\D/g,"").slice(0,5) : "";
     refresh();
-  }, ()=>{ st.textContent = "Location denied — enter your ZIP manually."; }, {timeout:10000});
-});
+    const found = [ $("inCity").value, $("inState").value, $("inZip").value ].filter(Boolean).join(" ");
+    if (found){
+      setLocUI("found", "Found: " + found + " — check it, then send." + ($("inZip").value ? "" : " Add your ZIP below — the House finder needs it."));
+      return true;
+    }
+    setLocUI("error", "Location found, but no address came back — enter your ZIP manually.");
+    return false;
+  }catch(e){
+    setLocUI("error", "Location found, but the address lookup failed — enter your ZIP manually.");
+    return false;
+  }
+}
+function requestLocation(fromAuto){
+  if (!navigator.geolocation){ setLocUI("unsupported", "This browser does not share location — enter your ZIP manually."); return; }
+  setLocUI("locating", "Finding your location…");
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const ok = await locateAndFill(pos);
+    if (ok && fromAuto && $("s2").scrollIntoView) $("s2").scrollIntoView({behavior:"smooth", block:"start"});
+  }, (err)=>{
+    setLocUI(err && err.code === 1 ? "denied" : "error",
+      err && err.code === 1 ? "Location was not allowed." : "Could not get your location — check your connection and try again, or enter your ZIP manually.");
+  }, {enableHighAccuracy:true, timeout:15000, maximumAge:0});
+}
+$("btnLoc").addEventListener("click", ()=>requestLocation(false));
+$("btnLocRetry").addEventListener("click", ()=>requestLocation(false));
+$("locManual").addEventListener("click", (e)=>{ e.preventDefault(); setLocUI("manual", "No problem — type your ZIP below and everything still works."); $("inZip").focus(); });
+async function initLocation(){
+  const auto = new URLSearchParams(location.search).get("autolocate") === "1";
+  const perm = await permissionState();
+  if (perm === "denied"){ setLocUI("denied", "Location is blocked for this site — see below to re-enable it, or type your ZIP."); return; }
+  if (perm === "granted"){ requestLocation(auto); return; }
+  // "prompt" or unknown: in autolocate mode start the browser prompt at
+  // once; otherwise wait for the tap, so a normal visit is never pushy.
+  if (auto){ requestLocation(true); }
+  else { setLocUI("prompt", ""); }
+}
 /* Normalize a typed state (full name or abbreviation) on change. */
 $("inState").addEventListener("change", ()=>{ const v = abbrState($("inState").value); if (v) $("inState").value = v; refresh(); });
 refresh();
+initLocation();
 </script>
 </body>
 </html>

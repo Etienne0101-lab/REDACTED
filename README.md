@@ -20,13 +20,13 @@ stated plainly on both pages, as on the Beware of ICE platform.
 
 ## Pages
 
-- `index.html` — landing page. A custom wide banner (generated from the
-  artwork, see below) as a background image, then the hero QR front and
-  center, "SCAN TO DEMAND THE FILES", what the platform is, a dated status
+- `index.html` — landing page. The hero QR front and center ("SCAN TO
+  DEMAND THE FILES"), then a second "fast lane" QR that opens the message
+  page with location switched on, what the platform is, a dated status
   timeline (checked Dec 4, 2026), how it works, and sources. Built from
   `index.src.html` by `inline_images.py`: the GitHub snapshot push accepts
-  UTF-8 text only, so the banner and hero QR are embedded as base64 data
-  URIs. Originals stay in local `assets/` and `qr/` for print.
+  UTF-8 text only, so both QRs are embedded as base64 data URIs. Originals
+  stay in local `qr/` for print.
 - `message.html` — the page the QR opens. Three steps: locate (geolocation +
   Nominatim reverse-geocode, manual ZIP fallback) → find your representatives
   (official House finder prefilled by ZIP, Senate contact directory, state
@@ -94,6 +94,36 @@ pushing (the hero QR encodes the message-page URL).
   ZIP digits-only + 5-digit truncation for the House finder link; city
   fallbacks widened (municipality, county).
 
+## v3 (Dec 4, 2026) — location permission flow, auto-locate QR, banner removed
+
+- Location, round two. Stephen reported the same "New York NE" result
+  again (his screenshot predates the v2 push, but the flow was still too
+  easy to misread). The message page now has an explicit permission flow:
+  a card at the top of Step 1 that says the page needs location once to
+  find the citizen's representatives, a big "Allow location — find my
+  representatives" button, and a plain statement of each outcome. The
+  page checks the browser's permission state first: granted → it locates
+  automatically on load; denied → it says so, shows how to re-enable
+  location in Chrome (address-bar tune icon → Site settings → Location →
+  Allow) with a "Try location again" button, and the manual-ZIP path stays
+  open; prompt → it waits for the tap on a normal visit. Location now
+  requests a fresh, high-accuracy fix (`enableHighAccuracy: true`,
+  `maximumAge: 0`, 15 s timeout) instead of whatever cached fix the
+  browser offered, and the postcode is also parsed from Nominatim's
+  display name when the address object omits it. Proven by a mocked
+  test (`/tmp/test-location-v3.js`): 22/22 pass, including the permission
+  matrix and the display-name postcode case.
+- Auto-locate QR (`qr/message-autolocate.png`, EC-H v8). Encodes
+  `message.html?autolocate=1`: scanning it opens the message page and
+  starts the location prompt immediately — allow once and the page finds
+  the representatives, fills in the message, and scrolls to them. Shown
+  on the hub as a second, labelled "fast lane" QR next to the plain hero
+  QR, which stays for people who prefer to type their ZIP.
+- Banner removed entirely, at Stephen's direction — the v2 generated
+  banner did not blend with the layout. The hub now opens straight onto
+  the hero QR. The generated banner file was deleted; Stephen's original
+  artwork stays in local `assets/redacted.png`.
+
 ## Status
 
 - v1 built Dec 4, 2026, verified locally (HTML parses clean, JS passes
@@ -104,5 +134,8 @@ pushing (the hero QR encodes the message-page URL).
   `~/workspace/redacted.muse-github-snapshot-sync.json`.
 - v2 (banner + location fixes) built and pushed the same day; Pages live
   verified (both pages HTTP 200, build v2 stamp, byte-identical).
+- v3 (location permission flow + auto-locate QR + banner removed) built and
+  pushed the same day; Pages live verified (both pages HTTP 200, build v3
+  stamp, byte-identical).
 - Print pack (poster + handout with the hero QR) is the natural next step
   now that the URL is final.
