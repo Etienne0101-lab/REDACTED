@@ -20,12 +20,13 @@ stated plainly on both pages, as on the Beware of ICE platform.
 
 ## Pages
 
-- `index.html` — landing page. The Redacted artwork as the banner, then the
-  hero QR front and center, "SCAN TO DEMAND THE FILES", what the platform is,
-  a dated status timeline (checked Dec 4, 2026), how it works, and sources.
-  Built from `index.src.html` by `inline_images.py`: the GitHub snapshot
-  push accepts UTF-8 text only, so the artwork and hero QR are embedded as
-  base64 data URIs. Originals stay in local `assets/` and `qr/` for print.
+- `index.html` — landing page. A custom wide banner (generated from the
+  artwork, see below) as a background image, then the hero QR front and
+  center, "SCAN TO DEMAND THE FILES", what the platform is, a dated status
+  timeline (checked Dec 4, 2026), how it works, and sources. Built from
+  `index.src.html` by `inline_images.py`: the GitHub snapshot push accepts
+  UTF-8 text only, so the banner and hero QR are embedded as base64 data
+  URIs. Originals stay in local `assets/` and `qr/` for print.
 - `message.html` — the page the QR opens. Three steps: locate (geolocation +
   Nominatim reverse-geocode, manual ZIP fallback) → find your representatives
   (official House finder prefilled by ZIP, Senate contact directory, state
@@ -71,6 +72,28 @@ repository-creation tool, so the repo was created by Stephen in the browser.
 If the repo name ever changes, re-run `gen_qr.py` with the new base URL before
 pushing (the hero QR encodes the message-page URL).
 
+## v2 (Dec 4, 2026) — banner + location fixes, from Stephen's phone screenshots
+
+- Banner: v1 used an `<img>` with `width:100%` plus a `height` attribute;
+  Chrome rendered it at a fixed 839px height, stretching the artwork ~3x
+  tall on phones. Replaced with a custom wide banner
+  (`assets/redacted-banner.jpg`, 1440x500, generated from the original
+  artwork) as a CSS background with `aspect-ratio: 1440/500` — a background
+  at matching ratio cannot stretch. The original artwork stays in local
+  `assets/redacted.png`. A global `img{height:auto}` safeguard was added
+  to both pages.
+- Location: v1 sliced the state name to two letters, so "New York" became
+  "NE" (Nebraska), and zoom=14 reverse-geocodes often returned no postcode,
+  leaving ZIP empty. Fixed with a full state-name → abbreviation map
+  (handles a missing state_code and US-NY style codes), zoom=18 with a
+  zoom=14 fallback merge for the postcode, typed-state normalization, and
+  an honest prompt when the ZIP is still missing. Proven by a mocked
+  Nominatim test (`/tmp/test-location.js`): 13/13 pass, including the exact
+  NYC case from Stephen's screenshot.
+- Audit extras: Resistbot link fixed (`sms:50409?body=RESIST`, was `?&body`);
+  ZIP digits-only + 5-digit truncation for the House finder link; city
+  fallbacks widened (municipality, county).
+
 ## Status
 
 - v1 built Dec 4, 2026, verified locally (HTML parses clean, JS passes
@@ -79,5 +102,7 @@ pushing (the hero QR encodes the message-page URL).
   empty). v1 snapshot pushed the same day; Pages enabled via Deploy from a
   branch (main / root). Sync record:
   `~/workspace/redacted.muse-github-snapshot-sync.json`.
+- v2 (banner + location fixes) built and pushed the same day; Pages live
+  verified (both pages HTTP 200, build v2 stamp, byte-identical).
 - Print pack (poster + handout with the hero QR) is the natural next step
   now that the URL is final.

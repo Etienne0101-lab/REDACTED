@@ -13,6 +13,7 @@
   --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.18),0 10px 28px rgba(0,0,0,.16);
 }
 *{box-sizing:border-box}
+img{max-width:100%;height:auto}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px 130px}
@@ -89,7 +90,7 @@ footer{margin-top:28px}
   <span class="small" id="locStatus" role="status"></span>
   <div class="row three">
     <div><label for="inCity">City</label><input type="text" id="inCity" placeholder="City" autocomplete="address-level2"></div>
-    <div><label for="inState">State</label><input type="text" id="inState" placeholder="ST" maxlength="2" autocomplete="address-level1"></div>
+    <div><label for="inState">State</label><input type="text" id="inState" placeholder="ST" autocomplete="address-level1"></div>
     <div><label for="inZip">ZIP</label><input type="text" id="inZip" placeholder="00000" inputmode="numeric" autocomplete="postal-code"></div>
   </div>
   <div><label for="inName">Your name</label><input type="text" id="inName" placeholder="Your name" autocomplete="name"></div>
@@ -139,7 +140,7 @@ footer{margin-top:28px}
   <button class="btn btn-dark btn-block" id="copyState" type="button">Copy state message</button>
 
   <div class="chan">
-    <a href="sms:50409?&amp;body=RESIST"><b>Text it — Resistbot</b><span>Text RESIST to 50409. Resistbot asks for your address, then delivers your message to your officials. Paste the copied message when it asks what to say.</span></a>
+    <a href="sms:50409?body=RESIST"><b>Text it — Resistbot</b><span>Text RESIST to 50409. Resistbot asks for your address, then delivers your message to your officials. Paste the copied message when it asks what to say.</span></a>
     <a href="https://5calls.org/issue/release-epstein-files/" target="_blank" rel="noopener"><b>Call it — 5Calls</b><span>5Calls routes you by ZIP and gives you a call script for the Epstein files. Free, no account.</span></a>
   </div>
 
@@ -161,7 +162,7 @@ footer{margin-top:28px}
 
 <footer>
   <div class="bars thin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v1 &middot; Dec 4, 2026</p>
+  <p style="text-align:center;font-size:12px;color:#5c564c;margin:16px 0 8px">Redacted &middot; build v2 &middot; Dec 4, 2026</p>
   <p style="text-align:center;font-size:12px;color:#5c564c;margin:0"><a href="index.html">Redacted home</a> &middot; Facts checked Dec 4, 2026 — see Sources on the home page.</p>
 </footer>
 </div>
@@ -184,8 +185,8 @@ function callScript(){
 function fillSlots(text){
   const name = $("inName").value.trim() || NAME_PH;
   const city = $("inCity").value.trim();
-  const state = $("inState").value.trim().toUpperCase();
-  const zip = $("inZip").value.trim();
+  const state = abbrState($("inState").value.trim()) || $("inState").value.trim().toUpperCase();
+  const zip = $("inZip").value.replace(/\D/g,"").slice(0,5);
   const cityState = (city && state) ? city + ", " + state : (city || state || CITY_PH);
   return text.split(NAME_PH).join(name)
              .split(CITY_PH).join(cityState)
@@ -195,7 +196,7 @@ function refresh(){
   $("msgFed").value = fillSlots(fedTemplate());
   $("msgState").value = fillSlots(stateTemplate());
   $("callScript").textContent = fillSlots(callScript());
-  const zip = $("inZip").value.trim();
+  const zip = $("inZip").value.replace(/\D/g,"").slice(0,5);
   $("houseLink").href = zip
     ? "https://ziplook.house.gov/htbin/findrep?ZIP=" + encodeURIComponent(zip)
     : "https://www.house.gov/representatives/find-your-representative";
@@ -215,23 +216,50 @@ function copyText(el, btn, label){
 $("copyFed").addEventListener("click", ()=>copyText($("msgFed"), $("copyFed"), "Copy federal message"));
 $("copyState").addEventListener("click", ()=>copyText($("msgState"), $("copyState"), "Copy state message"));
 
+/* Full state-name -> abbreviation map. Nominatim often returns no
+   state_code (or a code like US-NY), so a name must never be sliced to
+   two letters: "New York".slice(0,2) is "NE" — Nebraska, not New York.
+   That exact bug shipped in v1. */
+const STATE_ABBR = {"Alabama":"AL","Alaska":"AK","Arizona":"AZ","Arkansas":"AR","California":"CA","Colorado":"CO","Connecticut":"CT","Delaware":"DE","District of Columbia":"DC","Florida":"FL","Georgia":"GA","Hawaii":"HI","Idaho":"ID","Illinois":"IL","Indiana":"IN","Iowa":"IA","Kansas":"KS","Kentucky":"KY","Louisiana":"LA","Maine":"ME","Maryland":"MD","Massachusetts":"MA","Michigan":"MI","Minnesota":"MN","Mississippi":"MS","Missouri":"MO","Montana":"MT","Nebraska":"NE","Nevada":"NV","New Hampshire":"NH","New Jersey":"NJ","New Mexico":"NM","New York":"NY","North Carolina":"NC","North Dakota":"ND","Ohio":"OH","Oklahoma":"OK","Oregon":"OR","Pennsylvania":"PA","Rhode Island":"RI","South Carolina":"SC","South Dakota":"SD","Tennessee":"TN","Texas":"TX","Utah":"UT","Vermont":"VT","Virginia":"VA","Washington":"WA","West Virginia":"WV","Wisconsin":"WI","Wyoming":"WY","Puerto Rico":"PR","Guam":"GU","U.S. Virgin Islands":"VI","American Samoa":"AS","Northern Mariana Islands":"MP"};
+function abbrState(v){
+  const s = (v || "").trim();
+  if (!s) return "";
+  if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
+  if (s.indexOf("-") !== -1){ const tail = s.split("-").pop(); if (/^[A-Za-z]{2}$/.test(tail)) return tail.toUpperCase(); }
+  const titled = s.replace(/\b\w/g, c => c.toUpperCase());
+  return STATE_ABBR[titled] || STATE_ABBR[s] || "";
+}
+function stateAbbr(a){
+  const fromCode = abbrState(a.state_code || a["ISO3166-2-lvl4"] || "");
+  if (fromCode) return fromCode;
+  return abbrState(a.state || "");
+}
+
 $("btnLoc").addEventListener("click", ()=>{
   const st = $("locStatus");
   if (!navigator.geolocation){ st.textContent = "This browser does not share location — enter your ZIP manually."; return; }
   st.textContent = "Locating…";
   navigator.geolocation.getCurrentPosition(async pos=>{
     try{
-      const r = await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + pos.coords.latitude + "&lon=" + pos.coords.longitude + "&zoom=14", {headers:{"Accept":"application/json"}});
-      const j = await r.json();
-      const a = j.address || {};
-      $("inCity").value = a.city || a.town || a.village || a.hamlet || "";
-      $("inState").value = (a.state_code || a.state || "").slice(0,2).toUpperCase();
-      $("inZip").value = a.postcode ? a.postcode.slice(0,5) : "";
-      st.textContent = "Found: " + [ $("inCity").value, $("inState").value, $("inZip").value ].filter(Boolean).join(" ") + " — check it, then send.";
+      const url = z => "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=" + pos.coords.latitude + "&lon=" + pos.coords.longitude + "&zoom=" + z;
+      let j = await (await fetch(url(18), {headers:{"Accept":"application/json"}})).json();
+      let a = j.address || {};
+      if (!a.postcode){ // building-level replies sometimes omit the postcode; retry wider and merge
+        try{ const j2 = await (await fetch(url(14), {headers:{"Accept":"application/json"}})).json(); a = Object.assign({}, j2.address || {}, a); }catch(e){}
+      }
+      $("inCity").value = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || "";
+      $("inState").value = stateAbbr(a);
+      $("inZip").value = a.postcode ? String(a.postcode).replace(/\D/g,"").slice(0,5) : "";
+      const found = [ $("inCity").value, $("inState").value, $("inZip").value ].filter(Boolean).join(" ");
+      st.textContent = found
+        ? "Found: " + found + " — check it, then send." + ($("inZip").value ? "" : " Add your ZIP below — the House finder needs it.")
+        : "Location found, but no address came back — enter your ZIP manually.";
     }catch(e){ st.textContent = "Location found, but the address lookup failed — enter your ZIP manually."; }
     refresh();
   }, ()=>{ st.textContent = "Location denied — enter your ZIP manually."; }, {timeout:10000});
 });
+/* Normalize a typed state (full name or abbreviation) on change. */
+$("inState").addEventListener("change", ()=>{ const v = abbrState($("inState").value); if (v) $("inState").value = v; refresh(); });
 refresh();
 </script>
 </body>
